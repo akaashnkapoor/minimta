@@ -8,12 +8,109 @@
 #include <cerrno>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace std;
 
 #define MYPORT 2525
 constexpr size_t MAX_LINE = 1000;
 const string CRLF = "\r\n";
+
+enum class State{
+	CONNECTED,
+	GREETED,
+	MAIL,
+	RCPT,
+	DATA
+};
+
+enum class Command{
+	Ehlo,
+	Helo,
+	Noop,
+	Quit,
+	Rset,
+	Mail,
+	Rcpt,
+	Data,
+	Unknown
+};
+
+struct Session {
+	State state = State::CONNECTED;
+	string sender;
+	vector<string> recipients;
+	string message;
+	bool quit = false;
+};
+
+
+Command parseCommand(const string& verb)
+{
+	if(verb == "EHLO") return Command::Ehlo;
+	if(verb == "HELO") return Command::Helo;
+	if(verb == "NOOP") return Command::Noop;
+	if(verb == "QUIT") return Command::Quit;
+	if(verb == "RSET") return Command::Rset;
+	if(verb == "MAIL") return Command::Mail;
+	if(verb == "RCPT") return Command::Rcpt;
+	if(verb == "DATA") return Command::Data;
+	return Command::Unknown;
+}
+
+
+string handleCommand(Session &s, const string& line)
+{
+	string verb;
+	string args;
+	
+	if(line.find('\0') != string::npos)
+	{
+		return "500 Command not recognized";
+	}
+
+	//Finds if single/double verb command
+	size_t pos = line.find(' ');
+	if( pos != string::npos)
+	{
+		verb = line.substr(0,pos);
+		args = line.substr(pos+1);
+	}
+	else
+	{
+		verb = line;
+	}
+
+	//Converts command to uppercase
+	for(char &c : verb)
+	{
+		c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+	}
+
+	//Return the appropriate output to send. 
+	switch(parseCommand(verb))
+	{
+		case(Command::Ehlo):
+		case(Command::Helo):
+			if(args.empty()) return "501 Syntax error in parameters or arguments";
+			s.state = State::GREETED;
+			return "250 minimta";
+		case(Command::Noop):
+			return "250 ok";
+		case(Command::Quit):
+			s.quit = true;
+			return "221 bye";
+		case(Command::Rcpt):
+		case(Command::Mail):
+		case(Command::Data):
+		case(Command::Rset):
+			return "502 Command not implemented";
+		case(Command::Unknown):
+			return "500 Command not recognized";
+	}
+
+	return "451 Internal Error";
+}
 
 atomic<bool> keep_running{true};
 void handle_signal(int)
@@ -199,18 +296,13 @@ int main()
 		// another one is started.  
 		std::string buffer;
 		std::string line;
+		Session client_session {};
+		
 		while(readLine(client_fd, buffer, line))
 		{
-			if(line == "QUIT")
-			{
-				sendLine(client_fd, "221 bye");
-				break;
-			}
-
-			if (!sendLine(client_fd, "you said: " + line))
-			{
-				break;
-			}
+			string reply = handleCommand(client_session,line);
+			if(!sendLine(client_fd, reply)) break;
+			if(client_session.quit) break;
 		}
 		cout << "Closed connection from " << client_ip << ":" << ntohs(client_addr.sin_port) << endl;
 		close(client_fd);
