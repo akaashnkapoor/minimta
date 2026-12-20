@@ -10,7 +10,7 @@ option(ENABLE_ASAN "Build with AddressSanitizer and UBSan" ON)
 add_library(net_io STATIC src/net_io.cpp)
 target_include_directories(net_io PUBLIC include)
 
-add_executable(minimta src/server.cpp src/smtp.cpp)
+add_executable(minimta src/server.cpp src/smtp.cpp src/maildir.cpp)
 target_include_directories(minimta PRIVATE include)
 target_link_libraries(minimta PRIVATE net_io)
 

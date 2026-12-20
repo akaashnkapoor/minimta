@@ -1,5 +1,6 @@
 #include "smtp.h"
 #include "net_io.h"
+#include "maildir.h"
 
 #include <iostream>
 #include <string_view>
@@ -104,6 +105,11 @@ namespace {
 	{
 		if (line == ".")
 		{
+			if(!deliverToMaildir(s.message))
+			{
+				return "451 Internal Error";
+			}
+			
 			std::string reply_message;
 			if(s.tooLarge)
 			{
