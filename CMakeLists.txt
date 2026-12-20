@@ -11,7 +11,7 @@ add_library(net_io STATIC src/net_io.cpp)
 target_include_directories(net_io PUBLIC include)
 
 add_executable(minimta src/server.cpp src/smtp.cpp)
-target_link_directories(minimta PRIVATE include)
+target_include_directories(minimta PRIVATE include)
 target_link_libraries(minimta PRIVATE net_io)
 
 add_executable(minimta_client src/client.cpp)

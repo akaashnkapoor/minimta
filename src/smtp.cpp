@@ -123,13 +123,13 @@ namespace {
 	{
 		if(s.state != State::MAIL && s.state != State::RCPT) 
 		{
-			return "503 Bad Sequence of Commands.";
+			return "503 Bad sequence of commands.";
 		}
 
 		std::string address;
 		if(!extractAddress(args,"TO:", address) || address.empty())
 		{
-			return "501 Syntax: RCPT TO:<address>" + args;
+			return "501 Syntax: RCPT TO:<address>";
 		}
 		s.state = State::RCPT;
 		s.recipients.push_back(address);
@@ -196,7 +196,7 @@ std::string handleCommand(Session &s, const std::string& line)
 		case(Command::Rcpt):    return handleRcpt(s, args);
 		case(Command::Data):    return handleData(s);
         case(Command::Noop):    return "250 OK";
-		case(Command::Quit):    s.quit = true; return "221 bye";
+		case(Command::Quit):    s.quit = true; return "221 Bye";
 		case(Command::Unknown): return "500 Command not recognized";
 	}
 
