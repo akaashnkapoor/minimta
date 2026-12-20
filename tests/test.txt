@@ -1,0 +1,13 @@
+MAIL FROM:<a@example.com>        before EHLO       → 503
+EHLO test                                          → 250
+RCPT TO:<b@example.com>          before MAIL       → 503
+MAIL FROM:a@example.com          no brackets       → 501
+mail from:<a@example.com>        lowercase         → 250
+MAIL FROM:<x@example.com>        second MAIL       → 503
+RCPT TO:<>                                         → 501
+RCPT TO:<b@example.com>                            → 250
+RCPT TO:<c@example.com>          second recipient  → 250
+DATA                                               → 502
+RSET                                               → 250
+RCPT TO:<b@example.com>          after RSET        → 503
+QUIT                                               → 221
