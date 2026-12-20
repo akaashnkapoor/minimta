@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-
+# Set the MAX_MESSAGE to 100 for running tests. 
 HOST=127.0.0.1
 PORT=2525
 

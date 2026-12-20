@@ -6,7 +6,7 @@
 
 namespace {
 
-	constexpr size_t MAX_MESSAGE = 100;
+	constexpr size_t MAX_MESSAGE = 10 * 1024 * 1024;
 
 	void convertToUpperCase (std::string &str)
 	{
