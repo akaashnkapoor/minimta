@@ -3,7 +3,6 @@
 
 #include <vector>
 #include <string>
-#include <string_view>
 
 enum class State{
 	CONNECTED,
@@ -33,9 +32,6 @@ struct Session {
 	bool quit = false;
 };
 
-void resetTransaction(Session& session);
-Command parseCommand(const std::string& verb);
-constexpr std::string_view trim_view(std::string_view sv);
 std::string handleCommand(Session &s, const std::string& line);
 
 #endif

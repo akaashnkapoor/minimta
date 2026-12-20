@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(ENABLE_ASAN "Built with AddressSanitizer and UBSan" ON)
+option(ENABLE_ASAN "Build with AddressSanitizer and UBSan" ON)
 
 add_library(net_io STATIC src/net_io.cpp)
 target_include_directories(net_io PUBLIC include)
