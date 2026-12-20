@@ -4,6 +4,9 @@
 #include <vector>
 #include <string>
 
+
+inline const int MAX_MESSAGE = 10 * 1024 * 1024;
+
 enum class State{
 	CONNECTED,
 	GREETED,
@@ -30,6 +33,7 @@ struct Session {
 	std::vector<std::string> recipients;
 	std::string message;
 	bool quit = false;
+	bool tooLarge = false;
 };
 
 std::string handleCommand(Session &s, const std::string& line);

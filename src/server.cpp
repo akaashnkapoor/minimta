@@ -127,7 +127,9 @@ int main()
 		while(readLine(client_fd, buffer, line))
 		{
 			string reply = handleCommand(client_session,line);
-			if(!sendLine(client_fd, reply)) break;
+			if(!reply.empty()){
+				if(!sendLine(client_fd, reply)) break;
+			}
 			if(client_session.quit) break;
 		}
 		cout << "Closed connection from " << client_ip << ":" << ntohs(client_addr.sin_port) << endl;

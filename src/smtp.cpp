@@ -1,4 +1,5 @@
 #include "smtp.h"
+#include "net_io.h"
 
 #include <iostream>
 #include <string_view>
@@ -34,6 +35,7 @@ namespace {
 		session.message = "";
 		session.sender = "";
 		session.recipients.clear();
+		session.tooLarge = false;
 	}
 
 	bool extractAddress(const std::string& args, const std::string& prefix, std::string& address)
@@ -91,7 +93,56 @@ namespace {
 		{
 			return "503 Bad sequence of commands.";
 		}
-		return "502 Command not implemented";
+		s.state = State::DATA;
+		return "354 End data with <CR><LF>.<CR><LF>";
+	}
+
+	std::string handleDataLine(Session &s, const std::string &line)
+	{
+		if (line == ".")
+		{
+			if(s.message.length() > MAX_MESSAGE)
+			{
+				resetTransaction(s);
+				s.state = State::GREETED;
+				return "552 Message size exceeds limit";
+			}
+			// Log contents of the session
+			std::cout << "Sender: " << s.sender << std::endl;
+			std::cout << "Recipeints: ";
+			for(std::string rec: s.recipients)
+				std::cout << rec;
+			std::cout << std::endl;
+			std::cout << "Message: " << s.message << std::endl;
+			
+			// Reset the transaction
+			resetTransaction(s);
+			s.state = State::GREETED;
+			return "250 OK";
+		}
+
+		//No point to send the line if the message length is too long. 
+		if (s.tooLarge)
+		{
+			return "";
+		}
+
+		std::string_view dataLine(line);
+		if(dataLine.front() == '.')
+		{
+			dataLine.remove_prefix(1);
+		}
+
+		//The session message is too long, but still continue. 
+		if(sizeof(dataLine) + sizeof(CRLF) > MAX_MESSAGE)
+		{
+			s.tooLarge = true;
+			return "";
+		}
+
+		s.message.append(dataLine);
+		s.message.append(CRLF);
+		return "";
 	}
 
 	std::string handleMail(Session &s, const std::string &args)
@@ -166,7 +217,12 @@ std::string handleCommand(Session &s, const std::string& line)
 {
 	std::string verb;
 	std::string args;
-	
+
+	if(s.state == State::DATA)
+	{
+		return handleDataLine(s, line);
+	}
+
 	if(line.find('\0') != std::string::npos)
 	{
 		return "500 Command not recognized";
