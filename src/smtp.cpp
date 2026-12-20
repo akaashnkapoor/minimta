@@ -5,6 +5,9 @@
 #include <string_view>
 
 namespace {
+
+	constexpr size_t MAX_MESSAGE = 100;
+
 	void convertToUpperCase (std::string &str)
 	{
 		//Converts command to uppercase
@@ -101,24 +104,27 @@ namespace {
 	{
 		if (line == ".")
 		{
-			if(s.message.length() > MAX_MESSAGE)
+			std::string reply_message;
+			if(s.tooLarge)
 			{
-				resetTransaction(s);
-				s.state = State::GREETED;
-				return "552 Message size exceeds limit";
+				reply_message = "552 Message size exceeds limit";
+			} 
+			else
+			{
+				// Log contents of the session
+				std::cout << "Sender: " << s.sender << std::endl;
+				std::cout << "Recipients: ";
+				for(const std::string& rec : s.recipients)
+					std::cout << rec << " ";
+				std::cout << std::endl;
+				std::cout << "Message: " << s.message << std::endl;
+				reply_message = "250 OK";
 			}
-			// Log contents of the session
-			std::cout << "Sender: " << s.sender << std::endl;
-			std::cout << "Recipeints: ";
-			for(std::string rec: s.recipients)
-				std::cout << rec;
-			std::cout << std::endl;
-			std::cout << "Message: " << s.message << std::endl;
-			
+
 			// Reset the transaction
 			resetTransaction(s);
 			s.state = State::GREETED;
-			return "250 OK";
+			return reply_message;
 		}
 
 		//No point to send the line if the message length is too long. 
@@ -128,13 +134,13 @@ namespace {
 		}
 
 		std::string_view dataLine(line);
-		if(dataLine.front() == '.')
+		if(!dataLine.empty() && dataLine.front() == '.')
 		{
 			dataLine.remove_prefix(1);
 		}
 
 		//The session message is too long, but still continue. 
-		if(sizeof(dataLine) + sizeof(CRLF) > MAX_MESSAGE)
+		if(dataLine.size() + CRLF.size() + s.message.size() > MAX_MESSAGE)
 		{
 			s.tooLarge = true;
 			return "";

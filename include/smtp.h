@@ -5,7 +5,6 @@
 #include <string>
 
 
-inline const int MAX_MESSAGE = 10 * 1024 * 1024;
 
 enum class State{
 	CONNECTED,
