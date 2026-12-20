@@ -15,6 +15,7 @@ void convertToUpperCase (std::string &str)
 void resetTransaction(Session& session)
 {
 	session.message = "";
+	session.sender = "";
 	session.quit = false;
 	session.recipients.clear();
 }
@@ -30,20 +31,29 @@ bool extractAddress(const std::string& args, const std::string& prefix, std::str
 		std::cout << "Invalid Prefix: " << prefix << std::endl;
 		return false;
 	}
+	
+	std::string_view afterPrefix = std::string_view(args).substr(prefix.size());
+	afterPrefix = trim_view(afterPrefix);
+	if(afterPrefix.empty() || afterPrefix.front() != '<')
+	{
+		return false;
+	}
 
-	size_t pos_left = args.find_first_of("<");
-	size_t pos_right = args.find_last_of(">");
+	size_t pos = afterPrefix.find(">");
 	//Check to see if formatting for address is right. 
-	if(pos_left == std::string::npos || pos_right == std::string::npos || pos_left > pos_right)
+	if(	pos == std::string_view::npos)
 	{
 		std::cout << "Invalid Address format" << std::endl;
 		return false;
 	}
 
-	for(size_t pos = pos_left+1; pos < pos_right; ++pos)
+	std::string_view addr = afterPrefix.substr(1, pos -1 );
+	if(addr.find('<') != std::string_view::npos)
 	{
-		address.push_back(args[pos]);
+		std::cout << "Invalid Address format" << std::endl;
+		return false;
 	}
+	address.assign(addr);
 
 	return true;
 }
@@ -84,7 +94,7 @@ std::string handleMail(Session &s, const std::string &args)
             {
                 return "501 Syntax:" + args;
             }
-            s.recipients.push_back(address);
+            s.sender = address;
             s.state = State::MAIL;
             return "250 OK";
     }  
@@ -104,6 +114,7 @@ std::string handleRcpt(Session &s, const std::string &args)
         return "501 Syntax:" + args;
     }
     s.state = State::RCPT;
+	s.recipients.push_back(address);
 	return "250 OK";
 }
 
